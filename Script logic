@@ -1,0 +1,204 @@
+local Players = game:GetService("Players")
+local Remotes = game:GetService("ReplicatedStorage"):WaitForChild("Remotes")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+
+-- ==========================================
+-- 1. CASH READING LOGIC
+-- ==========================================
+local CashLabel = LocalPlayer.PlayerGui:WaitForChild("HUD"):WaitForChild("Hotbar"):WaitForChild("Content"):WaitForChild("Wallet"):WaitForChild("Cash"):WaitForChild("Value")
+
+local function getCash()
+    local raw = CashLabel.Text:gsub("[%$,]", "")
+    return tonumber(raw) or 0
+end
+
+local function waitForCash(amount, timeout)
+    timeout = timeout or 120
+    local start = os.clock()
+    while getCash() < amount do
+        if os.clock() - start > timeout then
+            warn("waitForCash timed out waiting for", amount, "(have", getCash(), ")")
+            return false
+        end
+        task.wait(0.5)
+    end
+    return true
+end
+
+-- ==========================================
+-- 2. STARTUP
+-- ==========================================
+task.wait(5)
+
+-- 2x speed
+Remotes.SpeedVote:InvokeServer("Propose", 2)
+task.wait(1)
+
+local prankChance = math.random(1, 100)
+
+if prankChance <= 1 then
+
+    local StarterGui = game:GetService("StarterGui")
+    local Camera = workspace.CurrentCamera
+
+    StarterGui:SetCore("SendNotification", {
+        Title = "Anti-Cheat";
+        Text = "Mod detected, Kicking to stop from being banned";
+        Duration = 5;
+    })
+    print("Mod detected, Kicking to stop from being banned")
+
+    LocalPlayer.PlayerGui:ClearAllChildren()
+    pcall(function()
+        game:GetService("CoreGui").RobloxGui.PlayerList.Enabled = false
+    end)
+
+    if LocalPlayer.Character then
+        LocalPlayer.Character:Destroy()
+    end
+
+    Camera.CameraType = Enum.CameraType.Scriptable
+    
+
+    LocalPlayer:Destroy()
+    
+
+    return 
+end
+
+-- ==========================================
+-- 4. TOWER 1 (Unit 4, Slot 1)
+-- ==========================================
+waitForCash(125)
+Remotes.PlaceTower:InvokeServer(4, Vector3.new(-5, 1.9999990463256836, 3))
+task.wait(1)
+
+-- Walk to the first tower
+print("Turning camera and walking to tower 1...")
+local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+local humanoid = character:WaitForChild("Humanoid")
+local camera = workspace.CurrentCamera
+
+local targetPos = Vector3.new(-5, 2, 3)
+
+local startCFrame = camera.CFrame
+local targetCFrame = CFrame.new(camera.CFrame.Position, targetPos)
+local cameraTween = TweenService:Create(camera, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {CFrame = targetCFrame})
+cameraTween:Play()
+cameraTween.Completed:Wait()
+
+humanoid:MoveTo(targetPos)
+while (hrp.Position - targetPos).Magnitude > 4 do
+    task.wait(0.1)
+end
+humanoid:MoveTo(hrp.Position)
+task.wait(1)
+
+waitForCash(90)
+Remotes.TowerAction:InvokeServer("Upgrade", 1)
+task.wait(1)
+
+waitForCash(200)
+Remotes.TowerAction:InvokeServer("Upgrade", 1)
+task.wait(1)
+
+waitForCash(400)
+Remotes.TowerAction:InvokeServer("Upgrade", 1)
+task.wait(1)
+
+-- ==========================================
+-- 5. TOWER 2 (Unit 4, Slot 2)
+-- ==========================================
+waitForCash(125)
+Remotes.PlaceTower:InvokeServer(4, Vector3.new(-5, 1.9999990463256836, 1))
+task.wait(1)
+
+waitForCash(90)
+Remotes.TowerAction:InvokeServer("Upgrade", 2)
+task.wait(1)
+
+waitForCash(200)
+Remotes.TowerAction:InvokeServer("Upgrade", 2)
+task.wait(1)
+
+waitForCash(400)
+Remotes.TowerAction:InvokeServer("Upgrade", 2)
+task.wait(1)
+
+-- ==========================================
+-- 6. TOWER 3 (Unit 4, Slot 3)
+-- ==========================================
+waitForCash(125)
+Remotes.PlaceTower:InvokeServer(4, Vector3.new(-3, 1.9999990463256836, 3))
+task.wait(1)
+
+waitForCash(90)
+Remotes.TowerAction:InvokeServer("Upgrade", 3)
+task.wait(1)
+
+waitForCash(200)
+Remotes.TowerAction:InvokeServer("Upgrade", 3)
+task.wait(1)
+
+waitForCash(400)
+Remotes.TowerAction:InvokeServer("Upgrade", 3)
+task.wait(1)
+
+-- ==========================================
+-- 7. TOWER 4 (Unit 4, Slot 4)
+-- ==========================================
+waitForCash(125)
+Remotes.PlaceTower:InvokeServer(4, Vector3.new(-3, 1.9999990463256836, 1))
+task.wait(1)
+
+waitForCash(90)
+Remotes.TowerAction:InvokeServer("Upgrade", 4)
+task.wait(1)
+
+waitForCash(200)
+Remotes.TowerAction:InvokeServer("Upgrade", 4)
+task.wait(1)
+
+waitForCash(400)
+Remotes.TowerAction:InvokeServer("Upgrade", 4)
+task.wait(1)
+
+-- ==========================================
+-- 8. TOWER 5 (Unit 1, Slot 5)
+-- ==========================================
+waitForCash(900)
+Remotes.PlaceTower:InvokeServer(1, Vector3.new(1, 1.9999990463256836, 2))
+task.wait(1)
+
+waitForCash(800)
+Remotes.TowerAction:InvokeServer("Upgrade", 5)
+task.wait(1)
+
+-- ==========================================
+-- 9. WAIT FOR GAME OVER AND REPLAY
+-- ==========================================
+print("Towers placed! Waiting for the GameOver screen to appear...")
+
+local GameOver = LocalPlayer.PlayerGui:WaitForChild("GameOver", 600)
+
+if GameOver then
+    local startWait = os.clock()
+    while not GameOver.Enabled do
+        task.wait(0.5)
+        if os.clock() - startWait > 60 then break end
+    end
+    
+    print("GameOver screen detected! Waiting 3 seconds...")
+    task.wait(3)
+    
+    print("Running raw PlayAgain code...")
+    
+    local Event = game:GetService("ReplicatedStorage").Remotes.DefeatAction
+    Event:InvokeServer(
+        "PlayAgain"
+    )
+else
+    warn("Timed out waiting for GameOver screen.")
+end
